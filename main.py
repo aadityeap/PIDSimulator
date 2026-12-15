@@ -4,13 +4,23 @@ import numpy as np
 init_speed = float(input("Enter initial speed (m/s): "))
 target_speed = float(input("Enter target speed (m/s): "))
 incline_angle = float(input("Enter incline angle (radians): "))
+kp = float(input("Enter proportional gain (kp): "))
+ki = float(input("Enter integral gain (ki): "))
+kd = float(input("Enter derivative gain (kd): "))
 
-#this simulation assumes no non conservative force so mass is not needed
+#only non-conservative force is air resistance which doesn't need mass
 
 dt = 0.1 #seconds between speed readings
+max_motor_acceleration = 10.0
+drag_coefficient = 0.145
+gravity = 9.81
 
 def speed_error(speed):
     return target_speed - speed #how off the speed is from target
+
+def pedal_feedforward(angle):
+    required_acceleration = drag_coefficient * target_speed + gravity * np.sin(angle)
+    return required_acceleration / max_motor_acceleration
 
 #PID controller
 
@@ -21,7 +31,7 @@ def push(error, kp):
 #I stands for integral. It accumulates the error over time to eliminate steady-state error. Remembers how much error
 def remember(total, error): #runs in a loop so total accumulates over time
     total += error*dt #integral
-    return max(-12, min(total, 12)) #keep old errors from building up indefinitely
+    return max(-1*init_speed, min(total, init_speed)) #keep old errors from building up indefinitely
 
 #D stands for derivative. It reacts to the rate of change of the error to reduce overshoot
 
@@ -30,17 +40,17 @@ def speed_change(speed, previous):
 
 #Combine P, I, and D components to form the full PID controller
 
-def choose_pedal(error, total, rate, kp, ki, kd): #k(proportional), k(integral), k(derivative)
-    pedal = 0.50 + push(error, kp)
+def choose_pedal(error, total, rate, kp, ki, kd, base_pedal): #k(proportional), k(integral), k(derivative)
+    pedal = base_pedal + push(error, kp)
     pedal = pedal + ki * total - kd * rate
     return max(0, min(1, pedal)) #how much the pedal should be pressed at any point during loop
 
-#times from 0 -> 10 seconds
+#times from 0 -> 30 seconds
 times = []
-for step in range(100):
+for step in range(301):
     times.append(step * dt) #each time, used in simulation loop
 
-def drive(kp, ki, kd): #this function simulates the car's movement over time with the given PID controller parameters
+def drive(kp, ki, kd, init_speed, use_feedforward=False): #this function simulates the car's movement over time with the given PID controller parameters
     previous = init_speed
     pedal = 0.50
     total = 0
@@ -51,20 +61,23 @@ def drive(kp, ki, kd): #this function simulates the car's movement over time wit
         total = remember(total, error)
         rate = speed_change(init_speed, previous)
         previous = init_speed #Keep reading for the next time
-        command = choose_pedal(error, total, rate, kp, ki, kd)
         #move car to next reading with kinematics
         hill = 0
-        if t >= 10: #after 1 second (10 dt), the car will encounter a hill
+        if t >= 1: #after 1 second (10 dt), the car will encounter a hill
             hill = 1
+        angle = incline_angle * hill
+        base_pedal = pedal_feedforward(angle) if use_feedforward else 0.50
+        command = choose_pedal(error, total, rate, kp, ki, kd, base_pedal)
         pedal = pedal + (command - pedal) * dt / 0.85
-        acceleration = 5 * pedal - 0.145 * init_speed - hill
+        hill_acceleration = gravity * np.sin(angle)
+        acceleration = max_motor_acceleration * pedal - drag_coefficient * init_speed - hill_acceleration
         init_speed = max(0, init_speed + acceleration * dt) #if theres a hill, the acceleration will be changed. the speed adjusts accordingly.
     return speeds
 
 #running the cars, one with PID and one without (closed vs open loop)
 
-fixed = drive(0, 0, 0) #run the car without PID (open loop)
-pid = drive(0.12, 0.04, 0.10) #run the car with integral and derivative control)
+fixed = drive(0, 0, 0, init_speed) #run the car without PID (open loop)
+pid = drive(kp, ki, kd, init_speed, use_feedforward=True) #run the car with integral and derivative control)
 print("Fixed final speed", round(fixed[-1], 2))
 print("PID final speed", round(pid[-1], 2)) #the -1 picks the last reading
 
@@ -80,7 +93,7 @@ print("PID final gap", round(final_gap, 2), "m/s")
 plt.plot(times, fixed, label="Fixed pedal")
 plt.plot(times, pid, label="Our car")
 plt.axhline(target_speed, color="gray", linestyle="--", label="Target")
-plt.axvline(10, color="gray", linestyle=":", label="Hill starts")
+plt.axvline(1, color="gray", linestyle=":", label="Hill starts")
 plt.xlabel("Time (s)")
 plt.ylabel("Speed (m/s)")
 plt.legend()
