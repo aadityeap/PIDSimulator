@@ -12,6 +12,7 @@ kd = float(input("Enter derivative gain (kd): "))
 
 dt = 0.1 #seconds between speed readings
 max_motor_acceleration = 10.0
+max_braking_acceleration = 10.0
 drag_coefficient = 0.145
 gravity = 9.81
 
@@ -20,7 +21,9 @@ def speed_error(speed):
 
 def pedal_feedforward(angle):
     required_acceleration = drag_coefficient * target_speed + gravity * np.sin(angle)
-    return required_acceleration / max_motor_acceleration
+    if required_acceleration >= 0:
+        return required_acceleration / max_motor_acceleration
+    return required_acceleration / max_braking_acceleration
 
 #PID controller
 
@@ -43,7 +46,7 @@ def speed_change(speed, previous):
 def choose_pedal(error, total, rate, kp, ki, kd, base_pedal): #k(proportional), k(integral), k(derivative)
     pedal = base_pedal + push(error, kp)
     pedal = pedal + ki * total - kd * rate
-    return max(0, min(1, pedal)) #how much the pedal should be pressed at any point during loop
+    return max(-1, min(1, pedal)) #negative values apply the brake; positive values apply the throttle
 
 #times from 0 -> 30 seconds
 times = []
@@ -70,7 +73,12 @@ def drive(kp, ki, kd, init_speed, use_feedforward=False): #this function simulat
         command = choose_pedal(error, total, rate, kp, ki, kd, base_pedal)
         pedal = pedal + (command - pedal) * dt / 0.85
         hill_acceleration = gravity * np.sin(angle)
-        acceleration = max_motor_acceleration * pedal - drag_coefficient * init_speed - hill_acceleration
+        throttle = max(0, pedal)
+        brake = max(0, -pedal)
+        acceleration = (max_motor_acceleration * throttle
+                        - max_braking_acceleration * brake
+                        - drag_coefficient * init_speed
+                        - hill_acceleration)
         init_speed = max(0, init_speed + acceleration * dt) #if theres a hill, the acceleration will be changed. the speed adjusts accordingly.
     return speeds
 
