@@ -1,0 +1,49 @@
+<html>
+    <head>
+        <title>PID Simulator</title>
+        <link rel="stylesheet" href="https://pyscript.net/releases/2026.7.3/core.css" />
+        <link rel="stylesheet" href="./style.css" />
+        <script type="module" src="https://pyscript.net/releases/2026.7.3/core.js"></script>
+    </head>
+    <body>
+        <h1><mark class="highlight">PID Simulator</mark></h1>
+        <p>Simulate a PID controller on a car. Change the angle of inclination and engineer the controller such that the car maintains constant speed.</p>
+        <hr>
+        <div class="user-input">
+
+            <table>
+                <tr class="row1">
+                    <td>
+                        <label for="init_speed">Initial Speed (m/s):</label> <br>
+                        <input type="number" id="init_speed" placeholder="Initial Speed (m/s)" />
+                    </td>
+                    <td>
+                        <label for="target_speed">Target Speed (m/s):</label> <br>
+                        <input type="number" id="target_speed" placeholder="Target Speed (m/s)" />
+                    </td>
+                    <td>
+                        <label for="incline_angle">Angle of Inclination (radians):</label> <br>
+                        <input type="number" id="incline_angle" placeholder="Angle of Inclination (degrees)" />
+                    </td>
+                </tr>
+                <tr class="row2">
+                    <td>
+                        <label for="kp">Proportional Gain (Kp):</label> <br>
+                        <input type="number" id="kp" placeholder="Proportional Gain (Kp)" />
+                    </td>
+                    <td>
+                        <label for="ki">Integral Gain (Ki):</label> <br>
+                        <input type="number" id="ki" placeholder="Integral Gain (Ki)" />
+                    </td>
+                    <td>
+                        <label for="kd">Derivative Gain (Kd):</label> <br>
+                        <input type="number" id="kd" placeholder="Derivative Gain (Kd)" />
+                    </td>
+                </tr>
+            </table>
+            <br>
+            <button id="simulate-button" onclick="on_click()">Simulate</button>
+        </div>
+        <script type="py" config="./conf.json" src="./main.py"></script>
+    </body>
+</html>

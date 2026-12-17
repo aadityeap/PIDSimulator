@@ -1,0 +1,31 @@
+* {
+    font-family: georgia;
+    color: #333;
+}
+
+td {
+    padding: 10px;
+    background-color: #FFEDD1;
+}
+
+label {
+    color: #FE9179;
+}
+
+.user-input {
+    display: inline-block;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-top: 30px;
+    padding-left: 30px;
+    padding-right: 30px;
+    padding-bottom: 10px;
+    background-color: #BCDDDC;
+}
+
+.highlight {
+    background-color: #FDC1B4; 
+  color: #355e58;           
+  padding: 0.1em 0.3em;      
+  border-radius: 3px;        
+}
